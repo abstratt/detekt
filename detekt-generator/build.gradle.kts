@@ -133,7 +133,8 @@ artifacts {
 val verifyGeneratorOutput = tasks.register<Exec>("verifyGeneratorOutput") {
     dependsOn(generateDocumentation)
     description = "Verifies that generated config files are up-to-date"
-    commandLine = listOf(
+    // BaseExecSpec.commandLine is now a read-only Provider in Gradle 10; use the method form
+    commandLine(
         "git",
         "diff",
         "--quiet",
