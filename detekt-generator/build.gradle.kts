@@ -42,7 +42,8 @@ val generateCliOptions = tasks.register<JavaExec>("generateCliOptions") {
     doLast {
         cliOptionsOutput.asFile.apply {
             writeText("```\n")
-            appendBytes((standardOutput as ByteArrayOutputStream).toByteArray())
+            // standardOutput is now a Property<OutputStream>; resolve it before casting
+            appendBytes((standardOutput.get() as ByteArrayOutputStream).toByteArray())
             appendText("```\n")
         }
     }
