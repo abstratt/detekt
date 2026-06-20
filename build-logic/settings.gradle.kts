@@ -1,7 +1,7 @@
 rootProject.name = "build-logic"
 
 plugins {
-    id("com.gradle.develocity") version "4.4.2"
+    // Develocity removed for the Gradle 10 Provider API preview migration (see root settings.gradle.kts).
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
@@ -20,14 +20,9 @@ dependencyResolutionManagement {
 
 val isCiBuild = providers.environmentVariable("CI").isPresent
 
-// Ensure buildCache config is kept in sync with all builds (root, build-logic & detekt-gradle-plugin)
+// Develocity remote build cache removed alongside the develocity plugin. Keep local cache only.
 buildCache {
     local {
         isEnabled = !isCiBuild
-    }
-    remote(develocity.buildCache) {
-        server = "https://ge.detekt.dev"
-        isEnabled = true
-        isPush = isCiBuild
     }
 }

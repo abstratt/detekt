@@ -45,3 +45,38 @@ Receivers `detektTask` / `it` are `dev.detekt.gradle.Detekt` and `dev.detekt.gra
   - source: `            detektTask.setExcludes(DetektPlugin.defaultExcludes)`
 - line 35 [Cat-A]: `setSource` — `SourceTask.setSource` on a `dev.detekt.gradle.DetektCreateBaselineTask` task; not `MinimalJavadocOptions.source` and not in migration data.
   - source: `            it.setSource(existingInputDirectoriesProvider(project, extension))`
+
+## UNRESOLVED BLOCKER (task 07) — Shadow plugin incompatible with the preview distribution
+
+`./gradlew help` cannot pass against the `g94-to-PAPI-20260204` preview distribution
+(`gradle-provider-api-20260204140400`, reports version `9.5.0`). Failure:
+
+    java.lang.NoSuchMethodError:
+      'org.gradle.api.artifacts.Configuration
+       org.gradle.api.artifacts.Configuration.extendsFrom(org.gradle.api.provider.Provider[])'
+      at com.github.jengelman.gradle.plugins.shadow.internal.GradleCompatKt.extendsFromCompat(GradleCompat.kt:73)
+      at com.github.jengelman.gradle.plugins.shadow.ShadowJavaPlugin.apply(ShadowJavaPlugin.kt:36)
+
+Root cause (preview-distribution API change vs. precompiled third-party plugin):
+- The preview distro's `org.gradle.api.artifacts.Configuration` declares
+  `extendsFrom(Provider<? extends Configuration>)` as a **single-argument** method
+  (verified via `javap` on `gradle-core-api-9.5.0.jar` in the preview).
+- The Shadow plugin `com.gradleup.shadow:9.4.2` (latest release) compiled against the
+  **varargs** form `extendsFrom(Provider<? extends Configuration>...)`. Its
+  `GradleCompat.extendsFromCompat` calls the varargs overload whenever
+  `GradleVersion.current() >= 9.4.0` (verified via `javap` on the plugin jar). The preview
+  reports `9.5.0`, so Shadow takes that branch and hits the now-absent varargs method.
+
+Why this is not fixable in-scope:
+- It is a binary incompatibility inside a precompiled third-party plugin, not a Provider API
+  usage in detekt's own build scripts — no build-script edit can add the missing method.
+- 9.4.2 is the latest published Shadow; no released version targets the preview's new
+  single-arg `extendsFrom(Provider)` signature, so a version bump cannot fix it.
+- Shadow is load-bearing: it is applied in 6 modules (detekt-cli, detekt-compiler-plugin,
+  detekt-kotlin-analysis-api[-standalone], detekt-generator, ktlint-repackage) and its
+  `shadowJar` artifact is consumed across the build (CLI dist zip, compiler `-Xplugin`,
+  releasing config). It cannot be removed the way the develocity plugin was.
+
+This run's completed migration work (committed separately): warnings-as-errors relaxation
+for the preview, and removal of the develocity plugin (also preview-incompatible:
+`NoSuchMethodError GradleEnterprisePluginConfig.getDevelocityUrl()`).

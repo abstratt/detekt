@@ -249,17 +249,8 @@ tasks {
         exclude("dev/detekt/detekt_gradle_plugin/BuildConfig.kt")
     }
 
-    withType<Test>().configureEach {
-        develocity {
-            testRetry {
-                @Suppress("MagicNumber")
-                if (providers.environmentVariable("CI").isPresent) {
-                    maxRetries = 2
-                    maxFailures = 20
-                }
-            }
-        }
-    }
+    // Develocity test-retry config removed for the Gradle 10 Provider API preview migration: the
+    // develocity plugin is incompatible with the preview distribution (see root settings.gradle.kts).
 
     check {
         dependsOn(

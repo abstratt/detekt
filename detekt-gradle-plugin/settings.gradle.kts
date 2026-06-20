@@ -36,7 +36,7 @@ dependencyResolutionManagement {
 }
 
 plugins {
-    id("com.gradle.develocity") version "4.4.2"
+    // Develocity removed for the Gradle 10 Provider API preview migration (see root settings.gradle.kts).
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.autonomousapps.build-health") version "3.15.0"
     // Kotlin plugin must be added to classpath to support build-health analysis
@@ -45,14 +45,9 @@ plugins {
 
 val isCiBuild = providers.environmentVariable("CI").isPresent
 
-// Ensure buildCache config is kept in sync with all builds (root, build-logic & detekt-gradle-plugin)
+// Develocity remote build cache removed alongside the develocity plugin. Keep local cache only.
 buildCache {
     local {
         isEnabled = !isCiBuild
-    }
-    remote(develocity.buildCache) {
-        server = "https://ge.detekt.dev"
-        isEnabled = true
-        isPush = isCiBuild
     }
 }

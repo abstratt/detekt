@@ -1,4 +1,3 @@
-import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
@@ -42,18 +41,9 @@ tasks.withType<Test>().configureEach {
         excludes = listOf("org.jetbrains.kotlin.fir.analysis.diagnostics.FirErrors")
     }
 
-    configure<DevelocityTestConfiguration> {
-        testRetry {
-            @Suppress("MagicNumber")
-            if (providers.environmentVariable("CI").isPresent) {
-                maxRetries = 3
-                maxFailures = 20
-            }
-        }
-        predictiveTestSelection {
-            enabled = providers.gradleProperty("enablePTS").map(String::toBooleanStrict)
-        }
-    }
+    // Develocity test config (testRetry / predictiveTestSelection) removed for the Gradle 10 Provider
+    // API preview migration: the develocity plugin is incompatible with the preview distribution
+    // (see root settings.gradle.kts) and is no longer applied.
 }
 
 val jvmTargetVersion = versionCatalog.findVersion("jvm-target").get().requiredVersion
