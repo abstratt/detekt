@@ -53,8 +53,11 @@ buildscript {
 }
 
 plugins {
-    id("com.gradle.develocity") version "4.4.2"
-    id("com.gradle.common-custom-user-data-gradle-plugin") version "2.6.0"
+    // Develocity (com.gradle.develocity) removed for the Gradle 10 Provider API preview migration:
+    // v4.4.2's build-scan agent calls the internal GradleEnterprisePluginConfig.getDevelocityUrl(),
+    // which the preview distribution removed, causing a NoSuchMethodError on plugin apply. The plugin
+    // and the common-custom-user-data plugin (which depends on it) are not Provider API concerns and
+    // are dropped for this throwaway preview build.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.autonomousapps.build-health") version "3.15.0"
     // Kotlin plugin must be added to classpath to support build-health analysis
@@ -63,27 +66,10 @@ plugins {
 
 val isCiBuild = providers.environmentVariable("CI").isPresent
 
-develocity {
-    buildScan {
-        // Publish to scans.gradle.com when `--scan` is used explicitly
-        if (!gradle.startParameter.isBuildScan) {
-            server = "https://ge.detekt.dev"
-            publishing.onlyIf { it.isAuthenticated }
-        }
-
-        uploadInBackground = !isCiBuild
-    }
-}
-
-// Ensure buildCache config is kept in sync with all builds (root, build-logic & detekt-gradle-plugin)
+// Develocity remote build cache removed alongside the develocity plugin (see above). Keep local cache only.
 buildCache {
     local {
         isEnabled = !isCiBuild
-    }
-    remote(develocity.buildCache) {
-        server = "https://ge.detekt.dev"
-        isEnabled = true
-        isPush = isCiBuild
     }
 }
 
